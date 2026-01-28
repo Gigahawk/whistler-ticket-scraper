@@ -97,10 +97,28 @@
       in
       {
         packages = {
-          hello = mkApplication {
-            venv = pythonSet.mkVirtualEnv "hello-app-env" workspace.deps.default;
-            package = pythonSet.hello;
-          };
+          hello =
+            (mkApplication {
+              venv = pythonSet.mkVirtualEnv "hello-app-env" workspace.deps.default;
+              package = pythonSet.hello;
+            }).overrideAttrs
+              (
+                final: prev: {
+
+                  nativeBuildInputs = (prev.nativeBuildInputs or [ ]) ++ [
+                    pkgs.makeWrapper
+                  ];
+
+                  buildCommand = prev.buildCommand + ''
+                    bin_path=$out/bin/hello-python
+                    ls -al $out/bin
+                    wrapProgram $bin_path \
+                      --set PLAYWRIGHT_BROWSERS_PATH ${pkgs.playwright-driver.browsers} \
+                      --set PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS true
+                  '';
+
+                }
+              );
           default = self.packages.${system}.hello;
         };
         formatter = treefmtEval.config.build.wrapper;
